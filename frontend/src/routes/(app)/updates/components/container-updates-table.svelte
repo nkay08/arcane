@@ -42,7 +42,7 @@
 	import { createContainerUpdateActivityTracker } from '#lib/utils/container-update-activities.js';
 	import { hasShownPermission, listScopes, rowKey, type EnvironmentPage, type EnvironmentRow } from '#lib/utils/environments.js';
 	import { blockedUpdateTitle, formatImageUpdateCheckedAt, formatImageUpdateValue } from '#lib/utils/image-updates.js';
-	import { quadletUnitHref } from '#lib/utils/podman.js';
+	import { quadletUnit, quadletUnitHref } from '#lib/utils/podman.js';
 	import { tryCatch } from '#lib/utils/try-catch.js';
 
 	import { getContainerDisplayName } from '../../containers/container-table.helpers';
@@ -192,6 +192,7 @@
 			containerId: container.id,
 			containerName,
 			environmentId: container.environmentId,
+			quadletUnit: quadletUnit(container.labels),
 			setLoading: (loading) => {
 				updatingContainerIds = { ...updatingContainerIds, [rowKey(container)]: loading };
 			},

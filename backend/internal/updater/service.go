@@ -46,6 +46,7 @@ import (
 	"getarcane.dev/arcane/v3/internal/image"
 	"getarcane.dev/arcane/v3/internal/imageupdate"
 	"getarcane.dev/arcane/v3/internal/notification"
+	"getarcane.dev/arcane/v3/internal/podman"
 	projectpkg "getarcane.dev/arcane/v3/internal/project"
 	registryInternal "getarcane.dev/arcane/v3/internal/registry"
 	"getarcane.dev/arcane/v3/internal/role"
@@ -80,6 +81,7 @@ type (
 	updaterDependencies struct {
 		DB                     *database.DB
 		Docker                 *dockerInternal.DockerClientService
+		Podman                 *podman.Service
 		Settings               *settings.SettingsService
 		Projects               *projectpkg.ProjectService
 		ImagePuller            *image.ImageService
@@ -143,6 +145,7 @@ type (
 		DB                   *database.DB
 		SettingsService      *settings.SettingsService
 		DockerService        *dockerInternal.DockerClientService
+		PodmanService        *podman.Service
 		ProjectService       *projectpkg.ProjectService
 		ImageUpdateService   *imageupdate.ImageUpdateService
 		RegistryService      *registryInternal.ContainerRegistryService
@@ -193,6 +196,7 @@ func NewUpdaterService(p UpdaterServiceParams) (*UpdaterService, error) {
 		deps: updaterDependencies{
 			DB:                     p.DB,
 			Docker:                 p.DockerService,
+			Podman:                 p.PodmanService,
 			Settings:               p.SettingsService,
 			Projects:               p.ProjectService,
 			ImagePuller:            p.ImageService,
@@ -783,6 +787,9 @@ func (s *UpdaterService) runSingleContainerUpdate(ctx context.Context, container
 
 	if ctxErr := ctx.Err(); ctxErr != nil {
 		return out, ctxErr
+	}
+	if quadletResult, handled, quadletErr := s.updateQuadletContainer(ctx, containerID, activityID); handled {
+		return quadletResult, quadletErr
 	}
 
 	// The caller picked this container, so the autoUpdateExcludedContainers setting and the

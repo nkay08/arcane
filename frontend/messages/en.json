@@ -3887,7 +3887,7 @@
   "podman_comma_separated": "Separate multiple values with commas.",
   "podman_force_remove": "Stop and remove running containers",
   "podman_managed_by_quadlet": "Managed by quadlet",
-  "podman_quadlet_update_disabled": "This container is managed by a quadlet and systemd. Arcane does not edit, redeploy, or auto-update it; updates run through Podman auto-update.",
+  "podman_quadlet_update_disabled": "This container is managed by a quadlet and systemd. Automatic updates run through Podman auto-update; manual updates pull the image and restart its systemd unit. Arcane still does not edit or redeploy it.",
   "podman_unit": "Systemd unit",
   "podman_unit_load_state": "Load state",
   "podman_unit_active_state": "Active state",
@@ -4947,5 +4947,6 @@
   "directory_not_mounted_in_container": "Not mounted into this container. Arcane cannot see your host folder here, and files saved here are lost when the container is recreated. Mount the folder into the container.",
   "containerd_image_store_required": "Containerd image store required",
   "image_patching_requires_containerd_description": "Image patching requires Docker's containerd image store. Enable the containerd-snapshotter feature in daemon.json and restart Docker.",
-  "image_patching_requires_containerd_environments_description": "Image patching requires Docker's containerd image store (not enabled on {environments}). Enable the containerd-snapshotter feature in daemon.json and restart Docker."
+  "image_patching_requires_containerd_environments_description": "Image patching requires Docker's containerd image store (not enabled on {environments}). Enable the containerd-snapshotter feature in daemon.json and restart Docker.",
+  "containers_update_quadlet_confirm_message": "This pulls the latest image and restarts the quadlet unit \"{unit}\" for \"{name}\". Other containers in that unit may also restart. Do you want to continue?"
 }

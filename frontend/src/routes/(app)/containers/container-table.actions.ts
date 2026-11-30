@@ -17,6 +17,7 @@ import {
 	runContainerLifecycleAction
 } from '#lib/utils/container-actions.js';
 import { hasShownPermission, rowKey, type EnvironmentRow } from '#lib/utils/environments.js';
+import { quadletUnit } from '#lib/utils/podman.js';
 import type { TableActionConfig, TableBulkActionConfig } from '#lib/utils/table-action-types.js';
 import { tryCatch } from '#lib/utils/try-catch.js';
 
@@ -128,6 +129,7 @@ export function createContainerActions({
 			containerId: container.id,
 			containerName,
 			environmentId: container.environmentId,
+			quadletUnit: quadletUnit(container.labels),
 			setLoading: (loading) => {
 				actionStatus[key] = loading ? 'updating' : '';
 			},

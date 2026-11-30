@@ -145,6 +145,7 @@ type ConfirmAndUpdateContainerOptions = {
 	containerId: string;
 	containerName: string;
 	environmentId: string;
+	quadletUnit?: string;
 	setLoading?: (loading: boolean) => void;
 	onRefresh?: () => unknown;
 	onAccepted?: (activity: Activity, environmentId: string) => void | Promise<void>;
@@ -154,13 +155,16 @@ export function confirmAndUpdateContainer({
 	containerId,
 	containerName,
 	environmentId,
+	quadletUnit,
 	setLoading,
 	onRefresh,
 	onAccepted
 }: ConfirmAndUpdateContainerOptions) {
 	openConfirmDialog({
 		title: m.update_container(),
-		message: m.containers_update_confirm_message({ name: containerName }),
+		message: quadletUnit
+			? m.containers_update_quadlet_confirm_message({ name: containerName, unit: quadletUnit })
+			: m.containers_update_confirm_message({ name: containerName }),
 		confirm: {
 			label: m.update_container(),
 			destructive: false,

@@ -59,7 +59,7 @@
 	import { environmentHref, listScopes } from '#lib/utils/environments.js';
 	import { bytes } from '#lib/utils/formatting.js';
 	import { blockedUpdateTitle } from '#lib/utils/image-updates.js';
-	import { quadletUnitHref } from '#lib/utils/podman.js';
+	import { quadletUnit, quadletUnitHref } from '#lib/utils/podman.js';
 	import { tryCatch } from '#lib/utils/try-catch.js';
 
 	import ContainerCommitDialog from '../components/container-commit-dialog.svelte';
@@ -259,6 +259,7 @@
 			containerId: container.id,
 			containerName: containerDisplayName,
 			environmentId: currentEnvId,
+			quadletUnit: quadletUnit(container.labels),
 			setLoading: (loading) => {
 				updateLoading = loading;
 			},
