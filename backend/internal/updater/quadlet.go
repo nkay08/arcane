@@ -3,8 +3,10 @@ package updater
 import (
 	"cmp"
 	"context"
+	"fmt"
 	"log/slog"
 	"strings"
+	"time"
 
 	mobyClient "github.com/moby/moby/client"
 
@@ -67,11 +69,6 @@ func (s *UpdaterService) updateQuadletContainer(ctx context.Context, containerID
 		return finish(quadletUpdateResult(containerID, containerName, types.UpdaterStatusSkipped, imageRef, oldImage, reason, true))
 	}
 
-	if pulled, imageErr := s.inspectUpdateImage(ctx, imageRef); imageErr == nil && pulled.ID == oldImage {
-		s.clearQuadletPendingRecords(ctx, containerID, imageRef)
-		return finish(quadletUpdateResult(containerID, containerName, types.UpdaterStatusUpToDate, imageRef, oldImage, "", false))
-	}
-
 	s.appendAutoUpdateActivityMessage(ctx, activityID, "Pulling "+imageRef+" for quadlet unit "+unit, "Pulling updated image", quadletPullProgress)
 	if pullErr := s.PullImage(ctx, imageRef, nil); pullErr != nil {
 		return finish(quadletErrorResult(containerID, containerName, imageRef, oldImage, "pull failed", pullErr))
@@ -80,7 +77,7 @@ func (s *UpdaterService) updateQuadletContainer(ctx context.Context, containerID
 	if imageErr != nil {
 		return finish(quadletUpdateResult(containerID, containerName, types.UpdaterStatusFailed, imageRef, oldImage, "inspect pulled image: "+imageErr.Error(), true))
 	}
-	if pulled.ID == oldImage {
+	if pulled.ID != "" && pulled.ID == oldImage {
 		s.clearQuadletPendingRecords(ctx, containerID, imageRef)
 		return finish(quadletUpdateResult(containerID, containerName, types.UpdaterStatusUpToDate, imageRef, oldImage, "", false))
 	}
@@ -92,6 +89,9 @@ func (s *UpdaterService) updateQuadletContainer(ctx context.Context, containerID
 	}
 	if !restarted {
 		return finish(quadletUpdateResult(containerID, containerName, types.UpdaterStatusFailed, imageRef, oldImage, "container is not managed by a verified quadlet unit", true))
+	}
+	if verifyErr := s.verifyQuadletRestart(ctx, containerName, oldImage, pulled.ID); verifyErr != nil {
+		return finish(quadletUpdateResult(containerID, containerName, types.UpdaterStatusFailed, imageRef, oldImage, "restart did not replace the container image: "+verifyErr.Error(), true))
 	}
 
 	s.clearQuadletPendingRecords(ctx, containerID, imageRef)
@@ -118,6 +118,33 @@ func (s *UpdaterService) inspectUpdateImage(ctx context.Context, imageRef string
 	return s.deps.Docker.Call(ctx, dockerInternal.TimeoutImage, func(ctx context.Context, dockerClient *mobyClient.Client) (mobyClient.ImageInspectResult, error) {
 		return dockerClient.ImageInspect(ctx, imageRef)
 	})
+}
+
+// verifyQuadletRestart waits for the unit's recreated container to use the pulled image. A systemd
+// restart can return before Podman has replaced the container, so a short bounded poll avoids both
+// a false success and a false failure.
+func (s *UpdaterService) verifyQuadletRestart(ctx context.Context, containerName, oldImage, newImage string) error {
+	deadline := time.Now().Add(10 * time.Second)
+	var lastErr error
+	for {
+		inspected, err := s.inspectUpdateContainer(ctx, containerName)
+		switch {
+		case err != nil:
+			lastErr = err
+		case inspected.Container.Image != "" && inspected.Container.Image != oldImage && (newImage == "" || inspected.Container.Image == newImage):
+			return nil
+		default:
+			lastErr = fmt.Errorf("container still runs image %q", inspected.Container.Image)
+		}
+		if time.Now().After(deadline) {
+			return lastErr
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(500 * time.Millisecond):
+		}
+	}
 }
 
 // quadletTagUpdateReason reports why a pending tag update cannot be applied by pulling the current
